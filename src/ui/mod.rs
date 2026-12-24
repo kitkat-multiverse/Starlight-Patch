@@ -3,9 +3,11 @@ mod theme;
 use std::sync::atomic::Ordering;
 use crate::ui::theme::{apply_theme, rgba};
 use hudhook::imgui::{Context, Ui};
-use hudhook::{imgui, ImguiRenderLoop, RenderContext};
+use hudhook::{imgui, BeforeWndProc, ImguiRenderLoop, RenderContext};
 use crate::config::{save_config, CONFIG, FROM_REMOTE};
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_L};
+use windows::Win32::UI::WindowsAndMessaging::WM_INPUT;
 use crate::patches::fps;
 use crate::patches::fps::update_frame_rate;
 
@@ -30,6 +32,18 @@ fn toggle_ui(ui_visible: &mut bool, was_pressed: &mut bool) {
 impl ImguiRenderLoop for RenderLoop {
     fn initialize<'a>(&'a mut self, ctx: &mut Context, _render_context: &'a mut dyn RenderContext) {
         apply_theme(ctx);
+    }
+
+    fn before_render<'a>(&'a mut self, ctx: &mut Context, _render_context: &'a mut dyn RenderContext) {
+        ctx.io_mut().display_framebuffer_scale = [1.0, 1.0];
+    }
+
+    fn before_wnd_proc(&self, _hwnd: HWND, umsg: u32, _wparam: WPARAM, _lparam: LPARAM) -> BeforeWndProc {
+        if umsg == WM_INPUT {
+            BeforeWndProc::Break
+        } else {
+            BeforeWndProc::Continue
+        }
     }
 
     fn render(&mut self, ui: &mut Ui) {
@@ -120,7 +134,7 @@ impl ImguiRenderLoop for RenderLoop {
 
                                     ui.input_text(
                                         "CheckSign RSA Key",
-                                        &mut config.encryption.sdk_key,
+                                        &mut config.encryption.check_sign_key,
                                     ).build();
                                 }
                             }
